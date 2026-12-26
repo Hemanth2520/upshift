@@ -5,6 +5,7 @@
       // Supabase public configuration from the project's Connect dialog.
       const projectUrl = "https://rocxmnrhvwgnoqgizsql.supabase.co";
       const publishableKey = "sb_publishable_5kS6_m870zFNwCo_Zr5q2w_6QaRYMPF";
+      const mailEndpoint = "https://formsubmit.co/ajax/support@theaischool.co";
 
       document.addEventListener(
         "submit",
@@ -31,35 +32,66 @@
               "Enter your name, business, phone number and plan.";
             return;
           }
-          if (!projectUrl || !publishableKey) {
-            status.textContent =
-              "Online enquiries are unavailable. Your enquiry was not sent.";
-            return;
-          }
           button.disabled = true;
           status.textContent = "Sending...";
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), 15000);
           try {
-            const response = await fetch(
-              projectUrl + "/rest/v1/upshift_enquiries",
-              {
-                method: "POST",
-                headers: {
-                  apikey: publishableKey,
-                  "Content-Type": "application/json",
-                  Prefer: "return=minimal",
-                },
-                body: JSON.stringify({
-                  full_name: name,
-                  business_name: business,
-                  phone,
-                  plan,
-                }),
-                signal: controller.signal,
+            const supabaseTask =
+              projectUrl && publishableKey
+                ? fetch(projectUrl + "/rest/v1/upshift_enquiries", {
+                    method: "POST",
+                    headers: {
+                      apikey: publishableKey,
+                      "Content-Type": "application/json",
+                      Prefer: "return=minimal",
+                    },
+                    body: JSON.stringify({
+                      full_name: name,
+                      business_name: business,
+                      phone,
+                      plan,
+                    }),
+                    signal: controller.signal,
+                  }).then((response) => response.status === 201)
+                : Promise.resolve(false);
+
+            const emailTask = fetch(mailEndpoint, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json",
               },
-            );
-            if (response.status !== 201) throw new Error("Insert failed");
+              body: JSON.stringify({
+                Name: name,
+                "Business Name": business,
+                Phone: phone,
+                Plan: plan,
+                _subject: "New UpShift Enquiry: " + business + " (" + plan + ")",
+                _template: "table",
+                _captcha: "false",
+              }),
+              signal: controller.signal,
+            }).then(async (res) => {
+              let data = null;
+              try {
+                data = await res.json();
+              } catch {}
+              if (res.ok && data?.success === "false") {
+                console.warn("[upshift-contact] FormSubmit:", data.message);
+              }
+              return (
+                res.ok && (data?.success === true || data?.success === "true")
+              );
+            });
+
+            const [supaRes, mailRes] = await Promise.allSettled([
+              supabaseTask,
+              emailTask,
+            ]);
+            const saved = supaRes.status === "fulfilled" && supaRes.value;
+            const mailed = mailRes.status === "fulfilled" && mailRes.value;
+            if (!saved && !mailed) throw new Error("Submission failed");
             form.reset();
             status.textContent = "Thank you! We received your enquiry.";
           } catch {
