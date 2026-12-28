@@ -1,4 +1,4 @@
-# Supabase Email Webhook Setup (`support@theaischool.co`)
+# Supabase Email Webhook Setup (`kaithalapuramhemanth2520@gmail.com`)
 
 Every time a visitor submits the **Contact Us** form in `UpShift Portfolio - Main.html`, the row is inserted into `public.upshift_enquiries` in Supabase (`rocxmnrhvwgnoqgizsql`). A Supabase **Database Webhook** then invokes the `send-enquiry-email` Edge Function automatically — so emails send reliably whether the HTML page is opened locally or from any live domain.
 
@@ -7,7 +7,7 @@ Every time a visitor submits the **Contact Us** form in `UpShift Portfolio - Mai
 2. Create an API key (`re_...`).
 3. **Sender address:**
    - For production: verify `theaischool.co` in Resend (**Domains → Add Domain**) and use `MAIL_FROM="UpShift Enquiries <noreply@theaischool.co>"`.
-   - For quick testing (if your Resend account email is `support@theaischool.co`): you can omit `MAIL_FROM` to use `onboarding@resend.dev`.
+   - For quick testing (if your Resend account email is `kaithalapuramhemanth2520@gmail.com`): you can omit `MAIL_FROM` to use `onboarding@resend.dev` (no domain verification required).
 
 ## 2. Set secrets & deploy the Edge Function
 Run from `c:\Users\kaith\Downloads\upshiftportfolio`:
@@ -18,8 +18,8 @@ npx supabase login
 npx supabase secrets set --project-ref rocxmnrhvwgnoqgizsql `
   RESEND_API_KEY="re_YOUR_KEY_HERE" `
   WEBHOOK_SECRET="choose-any-long-random-secret" `
-  MAIL_TO="support@theaischool.co" `
-  MAIL_FROM="UpShift Enquiries <noreply@theaischool.co>"
+  MAIL_TO="kaithalapuramhemanth2520@gmail.com" `
+  MAIL_FROM="UpShift Enquiries <onboarding@resend.dev>"
 
 npx supabase functions deploy send-enquiry-email `
   --project-ref rocxmnrhvwgnoqgizsql `
@@ -44,4 +44,4 @@ In **Supabase Dashboard → Database → Webhooks → Create a new hook**:
 Submit a test enquiry in `UpShift Portfolio - Main.html` (works locally or live):
 1. Check **Supabase Dashboard → Table Editor → `upshift_enquiries`** to confirm the new row.
 2. Check **Supabase Dashboard → Edge Functions → `send-enquiry-email` → Logs** for a `200` response.
-3. Check **`support@theaischool.co`** for the formatted enquiry email.
+3. Check **`kaithalapuramhemanth2520@gmail.com`** for the formatted enquiry email.

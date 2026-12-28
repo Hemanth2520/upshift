@@ -1,7 +1,7 @@
 // Supabase Edge Function: send-enquiry-email
 // Triggered by a Supabase Database Webhook on INSERT into public.upshift_enquiries.
 // Required secret: RESEND_API_KEY
-// Recommended secrets: WEBHOOK_SECRET, MAIL_TO (default: support@theaischool.co), MAIL_FROM
+// Recommended secrets: WEBHOOK_SECRET, MAIL_TO (default: kaithalapuramhemanth2520@gmail.com), MAIL_FROM
 
 interface EnquiryRecord {
   id?: string;
@@ -76,7 +76,7 @@ Deno.serve(async (req: Request) => {
     ? new Date(record.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
     : new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 
-  const mailTo = Deno.env.get("MAIL_TO") || "support@theaischool.co";
+  const mailTo = Deno.env.get("MAIL_TO") || "kaithalapuramhemanth2520@gmail.com";
   const mailFrom = Deno.env.get("MAIL_FROM") || "UpShift Enquiries <onboarding@resend.dev>";
   const subject = `New UpShift Enquiry: ${business} (${plan})`;
 
