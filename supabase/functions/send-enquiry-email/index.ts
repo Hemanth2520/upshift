@@ -78,31 +78,40 @@ Deno.serve(async (req: Request) => {
 
   const mailTo = Deno.env.get("MAIL_TO") || "kaithalapuramhemanth2520@gmail.com";
   const mailFrom = Deno.env.get("MAIL_FROM") || "UpShift Enquiries <onboarding@resend.dev>";
-  const subject = `New UpShift Enquiry: ${business} (${plan})`;
+  const subject = `UpShift Enquiry - ${plan} (${name})`;
+
+  const fields: Array<[string, string]> = [
+    ["Name", name],
+    ["Business Name", business],
+    ["Phone", phone],
+    ["Plan", plan],
+    ["Submitted (IST)", submittedAt],
+  ];
 
   const text = [
-    "New UpShift Enquiry Received",
-    "----------------------------",
-    `Name:          ${name}`,
-    `Business Name: ${business}`,
-    `Phone:         ${phone}`,
-    `Plan:          ${plan}`,
-    `Submitted At:  ${submittedAt} IST`,
-  ].join("\n");
+    "Hello,",
+    "",
+    "A new form has been submitted on your website. Details below.",
+    "",
+    ...fields.flatMap(([label, value]) => [label, value, ""]),
+  ].join("\n").trim();
+
+  const fieldBlocks = fields
+    .map(
+      ([label, value], idx) => `
+        <div style="margin:${idx === fields.length - 1 ? "0" : "0 0 18px 0"};">
+          <div style="font-size:13px;font-weight:700;color:#2342B5;margin:0 0 4px 0;">${escapeHtml(label)}</div>
+          <div style="font-size:15px;line-height:1.45;color:#222222;margin:0;">${escapeHtml(value)}</div>
+        </div>`,
+    )
+    .join("");
 
   const html = `
-    <div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;color:#111111;">
-      <div style="background:#C40C18;color:#FFFFFF;padding:18px 22px;border-radius:12px 12px 0 0;">
-        <h2 style="margin:0;font-size:20px;">New UpShift Enquiry</h2>
-      </div>
-      <div style="border:1px solid #E5E5E5;border-top:none;border-radius:0 0 12px 12px;padding:20px 22px;background:#FFFFFF;">
-        <table style="width:100%;border-collapse:collapse;font-size:15px;">
-          <tr><td style="padding:8px 0;color:#555555;width:140px;"><strong>Name</strong></td><td style="padding:8px 0;">${escapeHtml(name)}</td></tr>
-          <tr><td style="padding:8px 0;color:#555555;border-top:1px solid #EEEEEE;"><strong>Business Name</strong></td><td style="padding:8px 0;border-top:1px solid #EEEEEE;">${escapeHtml(business)}</td></tr>
-          <tr><td style="padding:8px 0;color:#555555;border-top:1px solid #EEEEEE;"><strong>Phone</strong></td><td style="padding:8px 0;border-top:1px solid #EEEEEE;">${escapeHtml(phone)}</td></tr>
-          <tr><td style="padding:8px 0;color:#555555;border-top:1px solid #EEEEEE;"><strong>Plan</strong></td><td style="padding:8px 0;border-top:1px solid #EEEEEE;">${escapeHtml(plan)}</td></tr>
-          <tr><td style="padding:8px 0;color:#555555;border-top:1px solid #EEEEEE;"><strong>Submitted (IST)</strong></td><td style="padding:8px 0;border-top:1px solid #EEEEEE;">${escapeHtml(submittedAt)}</td></tr>
-        </table>
+    <div style="background:#F6F7F9;padding:28px 16px;font-family:Inter,Arial,Helvetica,sans-serif;color:#222222;">
+      <div style="max-width:560px;margin:0 auto;background:#FFFFFF;border:1px solid #EAECEF;border-radius:10px;padding:28px 32px;">
+        <p style="margin:0 0 14px 0;font-size:15px;line-height:1.5;color:#222222;">Hello,</p>
+        <p style="margin:0 0 26px 0;font-size:15px;line-height:1.5;color:#222222;">A new form has been submitted on your website. Details below.</p>
+        ${fieldBlocks}
       </div>
     </div>
   `.trim();
