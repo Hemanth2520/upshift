@@ -1,7 +1,17 @@
 // Supabase Edge Function: send-enquiry-email
-// Triggered by a Supabase Database Webhook on INSERT into public.upshift_enquiries.
-// Required secret: RESEND_API_KEY
-// Recommended secrets: WEBHOOK_SECRET, MAIL_TO (default: kaithalapuramhemanth2520@gmail.com), MAIL_FROM
+// Triggered on INSERT into public.upshift_enquiries (via pg_net trigger or Database Webhook).
+// Sends emails via Hostinger SMTP (smtp.hostinger.com:465, SSL/TLS) using cro1@theaischool.co.
+//
+// Required Supabase Edge Function Secrets:
+//   SMTP_USER      = cro1@theaischool.co
+//   SMTP_PASS      = Hostinger mailbox password for cro1@theaischool.co
+// Optional Secrets:
+//   MAIL_TO        = recipient email (default: cro1@theaischool.co)
+//   SMTP_HOST      = SMTP server host (default: smtp.hostinger.com)
+//   SMTP_PORT      = SMTP port (default: 465)
+//   WEBHOOK_SECRET = shared secret checked against x-webhook-secret header
+
+import nodemailer from "npm:nodemailer@6.9.16";
 
 interface EnquiryRecord {
   id?: string;
@@ -48,10 +58,14 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  const resendApiKey = Deno.env.get("RESEND_API_KEY");
-  if (!resendApiKey) {
+  const smtpHost = (Deno.env.get("SMTP_HOST") || "smtp.hostinger.com").trim();
+  const smtpPort = Number(Deno.env.get("SMTP_PORT") || "465");
+  const smtpUser = (Deno.env.get("SMTP_USER") || "cro1@theaischool.co").trim();
+  const smtpPass = Deno.env.get("SMTP_PASS") || "";
+
+  if (!smtpUser || !smtpPass) {
     return jsonResponse(
-      { error: "Missing RESEND_API_KEY secret in Supabase Edge Function" },
+      { error: "Missing SMTP_USER or SMTP_PASS secret in Supabase Edge Function" },
       500,
     );
   }
@@ -76,8 +90,7 @@ Deno.serve(async (req: Request) => {
     ? new Date(record.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
     : new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 
-  const mailTo = Deno.env.get("MAIL_TO") || "kaithalapuramhemanth2520@gmail.com";
-  const mailFrom = Deno.env.get("MAIL_FROM") || "UpShift Enquiries <onboarding@resend.dev>";
+  const mailTo = (Deno.env.get("MAIL_TO") || "cro1@theaischool.co").trim();
   const subject = `UpShift Enquiry - ${plan} (${name})`;
 
   const fields: Array<[string, string]> = [
@@ -116,29 +129,31 @@ Deno.serve(async (req: Request) => {
     </div>
   `.trim();
 
-  const resendRes = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${resendApiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: mailFrom,
-      to: [mailTo],
+  try {
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
+    });
+
+    const info = await transporter.sendMail({
+      from: `UpShift Enquiries <${smtpUser}>`,
+      to: mailTo,
       subject,
       text,
       html,
-    }),
-  });
+    });
 
-  const resendData = await resendRes.json().catch(() => null);
-  if (!resendRes.ok) {
-    console.error("[send-enquiry-email] Resend API error:", resendRes.status, resendData);
+    return jsonResponse({ ok: true, messageId: info.messageId ?? null }, 200);
+  } catch (err) {
+    console.error("[send-enquiry-email] Hostinger SMTP error:", err);
     return jsonResponse(
-      { error: "Failed to send email via Resend", details: resendData },
+      { error: "Failed to send email via Hostinger SMTP", details: String(err) },
       502,
     );
   }
-
-  return jsonResponse({ ok: true, id: resendData?.id ?? null }, 200);
 });
