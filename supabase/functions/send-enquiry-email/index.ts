@@ -19,6 +19,8 @@ interface EnquiryRecord {
   full_name?: string;
   business_name?: string;
   phone?: string;
+  industry?: string;
+  location?: string;
   plan?: string;
 }
 
@@ -85,19 +87,30 @@ Deno.serve(async (req: Request) => {
   const name = String(record.full_name).trim();
   const business = String(record.business_name).trim();
   const phone = String(record.phone).trim();
+  const industry = String(record.industry || "").trim();
+  const location = String(record.location || "").trim();
   const plan = String(record.plan).trim();
   const submittedAt = record.created_at
     ? new Date(record.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })
     : new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
 
+  const planLabels: Record<string, string> = {
+    Starter: "Starter – ₹499 + GST (One-time offer)",
+    Business: "Business – ₹4,999/month + GST",
+    "Business Plus": "Business Plus – ₹9,999/month + GST",
+  };
+  const planDisplay = planLabels[plan] || plan;
+
   const mailTo = (Deno.env.get("MAIL_TO") || "cro1@theaischool.co").trim();
   const subject = `UpShift Enquiry - ${plan} (${name})`;
 
   const fields: Array<[string, string]> = [
-    ["Name", name],
+    ["Full Name", name],
     ["Business Name", business],
-    ["Phone", phone],
-    ["Plan", plan],
+    ["Mobile Number / WhatsApp", phone],
+    ...(industry ? [["Business Industry", industry] as [string, string]] : []),
+    ...(location ? [["Business Location", location] as [string, string]] : []),
+    ["Plan Interested In", planDisplay],
     ["Submitted (IST)", submittedAt],
   ];
 
